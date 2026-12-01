@@ -144,11 +144,11 @@ def test_real_terminal_welcome_catalog_resize_and_clean_exit(
         ui.send(b"/")
         ui.wait(lambda: "Commands  ·  type to filter" in ui.text)
         if columns - 4 >= 60:
-            assert "Catalog / 40 matching actions" in ui.text
+            assert "Catalog / 41 matching actions" in ui.text
         else:
-            assert "Catalog / 40 actions" in ui.text
+            assert "Catalog / 41 actions" in ui.text
         assert "█" not in ui.text
-        ui.send(b"\x1b[B" * 32)
+        ui.send(b"\x1b[B" * 33)
         ui.wait(lambda: "/sessions history" in ui.text)
         assert "/exit" not in ui.text
         ui.send(b"\x1b")

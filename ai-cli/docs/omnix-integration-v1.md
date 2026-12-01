@@ -16,7 +16,7 @@ The canonical ownership model and protocol contract live in the [Omnix + Omnix C
 - Run `omnix login` from an initialized project. The CLI opens the Omnix device approval page and polls until approval or the 10-minute device code expires.
 - Approval is tied to the signed-in Omnix user. The CLI then receives a 15-minute opaque access token and a rotating 30-day refresh token. The database stores only SHA-256 hashes; tokens are stored on the client only in the operating-system credential store. If no supported secure keyring is available, login fails without writing credentials to `.project`, `.env`, or another plaintext file.
 - Run `omnix link` to choose a workspace or pass `--workspace-id`. Linking rechecks current workspace access in Omnix. `omnix status` shows reachability, link state, and protocol/capability compatibility; `omnix unlink` removes the link; `omnix logout` revokes the device and removes its local credential.
-- Omnix Settings → CLI Devices lists approved devices and lets the account owner revoke them. Each protected CLI integration request rechecks the device token, expiry, current workspace membership, and allowed scope. The initial scopes are `workspace:read` and `project:link`; neither scope authorizes command execution.
+- Omnix Settings → CLI Devices lists approved devices and lets the account owner revoke them. Each protected CLI integration request rechecks the device token, expiry, current workspace membership, and allowed scope. Login requests `workspace:read`, `workspace:write`, `project:link`, and `sessions:execute`. Previously approved devices retain their granted scopes.
 - The local project UUID is stored in `.project/omnix_project.json` and contains no credential. Existing `.project/` files remain readable without migration. Set `OMNIX_API_URL` only when using a trusted development endpoint; non-local endpoints must use HTTPS.
 - `omnix login`, `link`, `unlink`, `status`, and `logout` are optional. All other local CLI workflows continue to work offline without an Omnix account.
 
@@ -51,6 +51,10 @@ Omnix owns the current shared threat model, exact server/CLI compatibility matri
 Published CLI releases now build a wheel and source archive, publish SHA-256 checksums, and create GitHub build-provenance attestations. Verify a downloaded artifact with `gh attestation verify <artifact> --repo Bibek200619/Omnix-CLI --signer-workflow Bibek200619/Omnix-CLI/.github/workflows/cli-release-artifacts.yml`, then compare its digest against `SHA256SUMS`. This release workflow runs when a GitHub Release is published and first checks that the release tag matches `ai-cli/pyproject.toml`.
 
 Related paired workstreams: [Omnix-CLI #47](https://github.com/Bibek200619/Omnix-CLI/issues/47), [#48](https://github.com/Bibek200619/Omnix-CLI/issues/48), [#49](https://github.com/Bibek200619/Omnix-CLI/issues/49), [#50](https://github.com/Bibek200619/Omnix-CLI/issues/50), [#51](https://github.com/Bibek200619/Omnix-CLI/issues/51), [Omnix #219](https://github.com/Bibek200619/Omnix/issues/219), [#220](https://github.com/Bibek200619/Omnix/issues/220), [#221](https://github.com/Bibek200619/Omnix/issues/221), [#222](https://github.com/Bibek200619/Omnix/issues/222), and [#223](https://github.com/Bibek200619/Omnix/issues/223).
+
+## Linked tasks and decisions
+
+Use `omnix tasks` and `omnix decisions` to see local and linked workspace records. For example, `omnix tasks add "Review issue"` creates a local task. Use the returned local ID with `omnix tasks publish LOCAL_ID` to create the workspace task and display its Omnix ID. Decisions use the same add and publish commands.
 
 ## GitHub issues in a linked workspace
 
