@@ -43,7 +43,9 @@ def _backend_is_secure(backend: Any) -> bool:
     if module.startswith(SAFE_KEYRING_MODULES):
         return True
     chained = getattr(backend, "backends", None)
-    return bool(chained) and all(_backend_is_secure(item) for item in chained)
+    return (
+        chained is not None and bool(chained) and all(_backend_is_secure(item) for item in chained)
+    )
 
 
 class CredentialStore:
@@ -161,9 +163,8 @@ class OmnixApi:
                 "authorization_pending": "Waiting for approval in the browser.",
                 "slow_down": "Approval polling was rate limited.",
             }
-            message = safe_details.get(
-                detail, f"Omnix rejected the request (HTTP {response.status_code})."
-            )
+            message = safe_details.get(detail, "") if isinstance(detail, str) else ""
+            message = message or f"Omnix rejected the request (HTTP {response.status_code})."
             if response.status_code == 428:
                 raise ApprovalPending(message)
             raise OmnixAuthError(message, status_code=response.status_code)
@@ -215,16 +216,30 @@ class OmnixApi:
     def login(self, state_manager: StateManager, *, timeout_seconds: int = 600) -> dict[str, Any]:
         blueprint = state_manager.load_blueprint()
         project_id = state_manager.ensure_project_id()
-        response = self._raw(
-            "POST",
-            "/device/code",
-            {
-                "local_project_id": project_id,
-                "project_name": blueprint.project_name or state_manager.workspace.name,
-                "device_name": f"Omnix CLI ({platform.system()})",
-                "scopes": ["workspace:read", "project:link", "sessions:execute"],
-            },
-        )
+        request = {
+            "local_project_id": project_id,
+            "project_name": blueprint.project_name or state_manager.workspace.name,
+            "device_name": f"Omnix CLI ({platform.system()})",
+            "scopes": [
+                "workspace:read",
+                "workspace:write",
+                "project:link",
+                "sessions:execute",
+            ],
+        }
+        try:
+            response = self._raw("POST", "/device/code", request)
+        except OmnixAuthError as exc:
+            if exc.status_code != 422:
+                raise
+            request["scopes"] = [scope for scope in request["scopes"] if scope != "workspace:write"]
+            response = self._raw("POST", "/device/code", request)
+            typer.secho(
+                "This Omnix API does not support workspace publishing permissions yet. "
+                "Sign-in will continue; upgrade the backend to enable CLI publishing.",
+                fg=typer.colors.YELLOW,
+                err=True,
+            )
         url = response["verification_uri"]
         typer.echo("Approve this Omnix CLI sign-in in your browser:")
         typer.echo(f"  {url}")
