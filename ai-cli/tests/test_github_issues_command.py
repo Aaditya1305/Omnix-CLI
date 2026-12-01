@@ -7,7 +7,6 @@ from typer.testing import CliRunner
 from omnix_cli.cli.commands import issues
 from omnix_cli.cli.main import app
 
-
 ISSUE_ID = "0560d22c-4047-4c33-b30c-dce343a522eb"
 TARGET_ID = "78a70ccc-78fb-4ab5-b404-9236a3419ec5"
 
