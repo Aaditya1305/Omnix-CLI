@@ -33,7 +33,7 @@ def main() -> None:
     args = parser.parse_args()
 
     root = Path(__file__).resolve().parents[1]
-    version = tomllib.loads((root / "ai-cli/pyproject.toml").read_text())["project"]["version"]
+    version = tomllib.loads((root / "cli/engine/pyproject.toml").read_text())["project"]["version"]
     with tempfile.TemporaryDirectory(prefix="omnix-install-check-") as temporary:
         temp = Path(temporary)
         release = temp / "release"

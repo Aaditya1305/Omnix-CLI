@@ -4,6 +4,15 @@ Review the [Code of Conduct](CODE_OF_CONDUCT.md) and use the
 [issue tracker](https://github.com/bibek200620/Omnix-CLI/issues) for bugs and ideas.
 For vulnerabilities, follow the [security policy](SECURITY.md).
 
+## Find your area
+
+- Change commands, providers, project state, or orchestration in [the Python engine](cli/engine/).
+- Change the terminal layout, keyboard shortcuts, or native launcher in [the Rust terminal](cli/terminal/).
+- Change installs, upgrades, or release bundles in [packaging](packaging/).
+- Update the README and [docs](docs/) when user-facing behavior changes.
+
+The website lives in the separate `omnix_extra_pages` checkout.
+
 ## Set up a checkout
 
 Install Python 3.12+, [uv](https://docs.astral.sh/uv/getting-started/installation/),
@@ -11,12 +20,12 @@ and [Rust](https://www.rust-lang.org/tools/install). Fork the repository, clone
 your fork, and create a branch from current `main`.
 
 ```sh
-uv sync --project ai-cli --frozen --extra dev
-(cd ai-cli && uv run --frozen ruff check omnix_cli tests)
-(cd ai-cli && uv run --frozen mypy omnix_cli)
-(cd ai-cli && uv run --frozen pytest -q)
-cargo fmt --manifest-path rust-tui/Cargo.toml --check
-cargo test --locked --manifest-path rust-tui/Cargo.toml
+uv sync --project cli/engine --frozen --extra dev
+(cd cli/engine && uv run --frozen ruff check omnix_cli tests)
+(cd cli/engine && uv run --frozen mypy omnix_cli)
+(cd cli/engine && uv run --frozen pytest -q)
+cargo fmt --manifest-path cli/terminal/Cargo.toml --check
+cargo test --locked --manifest-path cli/terminal/Cargo.toml
 ```
 
 The test suite uses fake providers and temporary workspaces. Add focused coverage
@@ -29,17 +38,17 @@ changes, use the [packaging guide](packaging/README.md).
 Keep each PR focused, link the issue, summarize user-facing changes, and record
 the checks you ran. Describe any effect on stored workspace data, provider calls,
 or credentials. Push to your topic branch and open the PR against `main`.
-GitHub Actions runs the CLI, package, and relevant website checks. Address review
+GitHub Actions runs the CLI and package checks. Address review
 feedback and follow the repository's merge process.
 
 ## Maintainer release checklist
 
-1. Confirm the package version in `ai-cli/pyproject.toml` and the native version in
-   `rust-tui/Cargo.toml`, and update their lockfiles when the versions change.
+1. Confirm the package version in `cli/engine/pyproject.toml` and the native version in
+   `cli/terminal/Cargo.toml`, and update their lockfiles when the versions change.
 2. Merge the reviewed release commit into `main`.
 3. Create a draft GitHub Release targeting the exact commit with tag `v<version>`.
 4. Dispatch **CLI release artifacts** on `main` with that tag. Check the workflow,
    assets, and checksums. Then publish the draft.
 
-See the [architecture](CLI_ARCHITECTURE.md), [packaging guide](packaging/README.md),
+See the [architecture](docs/architecture.md), [packaging guide](packaging/README.md),
 and [GitHub release documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository).
