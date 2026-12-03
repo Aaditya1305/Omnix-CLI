@@ -6,16 +6,9 @@
 Turn a software goal into an architecture, a task plan, generated artifacts,
 and a quality report from your terminal.
 
-[![Latest release](https://img.shields.io/github/v/release/bibek200620/Omnix-CLI)](https://github.com/bibek200620/Omnix-CLI/releases/latest)
-[![CLI checks](https://github.com/bibek200620/Omnix-CLI/actions/workflows/cli-checks.yml/badge.svg?branch=main)](https://github.com/bibek200620/Omnix-CLI/actions/workflows/cli-checks.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/bibek200620/Omnix-CLI)](https://github.com/bibek200620/Omnix-CLI/releases/latest) [![CLI checks](https://github.com/bibek200620/Omnix-CLI/actions/workflows/cli-checks.yml/badge.svg?branch=main)](https://github.com/bibek200620/Omnix-CLI/actions/workflows/cli-checks.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Install](#install) ·
-[Quickstart](#start-a-workspace) ·
-[Commands](#command-guide) ·
-[Workflow](#how-omnix-handles-work) ·
-[Contribute](CONTRIBUTING.md) ·
-[Website](https://www.omni-x.co.in/cli)
+[Install](#install) · [Quickstart](#start-a-workspace) · [Commands](#command-guide) · [Workflow](#how-omnix-handles-work) · [Contribute](CONTRIBUTING.md) · [Website](https://www.omni-x.co.in/cli)
 
 </div>
 
