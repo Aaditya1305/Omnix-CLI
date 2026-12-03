@@ -8,6 +8,7 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -148,9 +149,9 @@ async def _run_capability(
     state: StateManager,
     capability: str,
     capability_input: dict[str, Any],
-    progress_callback,
+    progress_callback: Callable[[str], bool],
     local_run_id: str | None = None,
-):
+) -> tuple[str, bool]:
     if capability == "build":
         orchestrator = AutonomousOrchestrator(state, config=BuildConfig())
 
