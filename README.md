@@ -1,332 +1,159 @@
 <div align="center">
-  <img src="web_app/website/public/brand/omnix-logo.png" alt="Omnix logo" width="96" />
+  <img src="docs/assets/omnix-logo.png" width="96" height="96" alt="Omnix logo" />
 
 # Omnix CLI
 
-**Agent-first software engineering orchestration from the terminal.**
+Turn a software goal into an architecture, a task plan, generated artifacts,
+and a quality report from your terminal.
 
-Omnix CLI gives a developer one terminal interface for project context, architecture, planning, specialized engineering workers, integration, QA, repair, parallel execution, and autonomous build orchestration.
+[Download](https://github.com/bibek200620/Omnix-CLI/releases) ·
+[Website](https://www.omni-x.co.in/cli) ·
+[Contribute](CONTRIBUTING.md)
 
 </div>
 
-> [!IMPORTANT]
-> Omnix CLI is currently a **source preview**. The package metadata is `0.1.0`, requires **Python 3.12+**, and there is not yet a verified stable GitHub Release or official binary/download flow. Do not treat the package version as a stable release claim.
+![Omnix CLI welcome screen in a fresh workspace](docs/assets/omnix-welcome.png)
 
-## What Omnix CLI is
+## Install
 
-The product is organized around a Master Agent and specialized software-engineering capabilities. Project state is persisted under `.project/`, so goals, decisions, architecture, plans, execution history, QA results, repairs, and build records can survive across sessions.
+The native package supports **macOS on Apple silicon** and **Linux x86-64**
+(Ubuntu 22.04 baseline). Install Python 3.12+, `curl`, and `shasum` or
+`sha256sum`. The installer fetches the matching archive, verifies its checksum,
+and installs its Python dependencies in an isolated environment.
 
-The current implementation includes the full Phase 0–10 engineering pipeline:
-
-| Phase | Capability | Status |
-| --- | --- | --- |
-| 0 | CLI foundation, project initialization, configuration, validated project state, persistent memory | Implemented |
-| 1 | Provider abstraction/registry, OpenAI adapter, provider boundaries, model configuration | Implemented |
-| 2 | State-aware Master Agent, conversation history, goals, decisions, project context | Implemented |
-| 3 | Architect Agent, blueprint generation/refinement and validation | Implemented |
-| 4 | Task planning and persisted task state | Implemented |
-| 5 | Frontend, Backend, Database, and Routing worker agents with artifact generation | Implemented |
-| 6 | Integration Agent and integrated project package generation | Implemented |
-| 7 | QA Agent with quality, coverage, gap, and risk reporting | Implemented |
-| 8 | Repair Agent and additive repair cycles/history | Implemented |
-| 9 | DAG-based parallel multi-agent execution and execution history | Implemented |
-| 10 | Autonomous build orchestration across architecture → planning → execution → integration → QA → repair → finalization | Implemented |
-
-### Important product boundary
-
-`omnix chat` is the conversational Master Agent surface for project context and decisions. The autonomous engineering pipeline is exposed through dedicated commands such as `omnix plan`, `omnix execute-all`, `omnix integrate`, `omnix qa`, `omnix repair`, and `omnix build`. Do not assume every specialized workflow is automatically invoked by Master chat.
-
-## Architecture at a glance
-
-The interactive terminal is being migrated to the architecture in
-[`CLI_ARCHITECTURE.md`](CLI_ARCHITECTURE.md). The target frontend is **Rust with
-Ratatui and Crossterm**. The existing Python 3.12+ application remains the AI engine
-for agents, providers, project state and command execution. A versioned structured
-local bridge is planned; its protocol is still under design. The current source
-preview and `uv` installation instructions below still refer to the Python runtime.
-The first Rust UI prototype is in [`rust-tui/`](rust-tui/); it is not the default
-`omnix` command and does not call the Python engine yet. Preview it with `cd rust-tui`
-and `cargo run` after installing Rust 1.88 or newer.
-
-This migration is tracked in [#69](https://github.com/Bibek200619/Omnix-CLI/issues/69);
-the Rust-to-Python contract is [#70](https://github.com/Bibek200619/Omnix-CLI/issues/70).
-
-```text
-Developer
-   │
-   ▼
-Omnix CLI
-   │
-   ├── Master Agent ─────────────── project context / goals / decisions
-   │
-   ├── Architect Agent ──────────── blueprint
-   │
-   ├── Planner ──────────────────── task graph
-   │
-   ├── Worker Agents
-   │    ├── Frontend
-   │    ├── Backend
-   │    ├── Database
-   │    └── Routing
-   │
-   ├── Integration Agent ────────── integrated package
-   │
-   ├── QA Agent ─────────────────── quality / coverage / gaps / risks
-   │
-   ├── Repair Agent ─────────────── repair plan + additive repair artifacts
-   │
-   └── Autonomous Orchestrator ──── end-to-end build lifecycle
-
-.project/
-   └── persistent project, execution, QA, repair, artifact, and build state
-```
-
-## Quick start from source
-
-There is no public package-registry release yet. For development or preview use,
-work from the repository source:
-
-```bash
-git clone https://github.com/Bibek200619/Omnix-CLI.git
-cd Omnix-CLI/ai-cli
-uv sync --extra dev
-uv run omnix --help
-```
-
-To install the checkout's `omnix` command into uv's tool environment, run this
-from the repository root:
-
-```bash
-uv tool install ./ai-cli
-uv tool update-shell
+```sh
+curl -fL https://github.com/bibek200620/Omnix-CLI/releases/latest/download/install.sh -o omnix-install.sh
+sh omnix-install.sh
 omnix --version
+```
+
+The launcher is installed in `~/.local/bin`. See the
+[packaging guide](packaging/README.md) for PATH, upgrade, uninstall, and
+artifact verification. The release also includes a Python engine wheel and
+source archive for environments that manage the engine separately.
+
+### Build from source
+
+```sh
+git clone https://github.com/bibek200620/Omnix-CLI.git
+cd Omnix-CLI
+uv sync --project ai-cli --frozen
+cargo build --locked --release --manifest-path rust-tui/Cargo.toml
+./rust-tui/target/release/omnix --version
+```
+
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and stable
+[Rust](https://www.rust-lang.org/tools/install) for the source build.
+
+## Start a workspace
+
+```sh
+mkdir calculator
+cd calculator
+omnix init --project-name Calculator --description "A small calculator"
+omnix models
 omnix
 ```
 
-Restart the terminal if `omnix` is not found after the install.
+Inside the terminal, type `/` to find commands. Use the arrow keys to select a
+command, Enter or Tab to insert it, and Enter to run it. Type a normal message
+to talk to the Master Agent. Use `omnix tui --plain` for a linear transcript.
 
-If `uv` is not installed, use an equivalent Python 3.12+ virtual environment.
+<details>
+<summary>See command discovery and workspace setup in the running app</summary>
 
-Open the interactive terminal with `uv run omnix` (or `omnix tui --workspace
-/path/to/project` from an installed source environment). The new interface combines
-a pixel welcome mark, searchable `/` catalog, conversation transcript, optional
-project context and saved-artifact diffs. Use `omnix tui --plain` for linear output.
-See [the terminal interaction guide](ai-cli/docs/TUI.md).
+![Slash-command catalog showing init, config, chat, architect, blueprint, models, ping, and memory](docs/assets/omnix-commands.png)
 
-Initialize a project:
+![Omnix running the init command successfully and creating local project state](docs/assets/omnix-init.png)
 
-```bash
-uv run omnix init --project-name "CRM" --description "SaaS CRM"
+These captures were recorded from the native release binary in a disposable
+workspace. [Capture instructions](docs/assets/README.md).
+
+</details>
+
+Model-backed commands require provider credentials and a model for each role they
+use. For example, set `OPENAI_API_KEY` in your environment or local `.env`, then
+configure Master with a model available to your account:
+
+```sh
+omnix config --set "master=openai:<your-model-id>"
+omnix ping master
+omnix chat "Help me define the calculator's first milestone."
 ```
 
-Configure a model and inspect available providers/models:
+`ping` and `chat` make provider requests. Use `omnix models` to see role
+assignments and `omnix config --help` for configuration options. Linking an Omnix
+account is a separate setup step for workspace features.
 
-```bash
-uv run omnix config --set master=openai:gpt-5
-uv run omnix models
-uv run omnix ping master
+## How Omnix handles work
+
+```mermaid
+flowchart LR
+    User[Developer] --> TUI[Rust terminal UI]
+    User --> CLI[Scriptable commands]
+    TUI <-->|JSON Lines bridge| Engine[Python engine]
+    CLI --> Engine
+    Engine --> Master[Master chat]
+    Engine --> Workflow[Engineering workflows]
+    Master --> State[(Local .project state)]
+    Workflow --> State
+    Master --> Provider[Configured model providers]
+    Workflow --> Provider
 ```
 
-Then start with project context and architecture:
+The terminal derives its slash catalog from registered Python commands. The
+engine validates and stores workspace state under `.project/`, including
+blueprints, task history, generated artifacts, and conversations. Master chat uses
+that context to discuss and record project goals and decisions. To run the
+engineering pipeline, use explicit workflow commands.
 
-```bash
-uv run omnix chat "Design authentication for this project"
-uv run omnix architect
-uv run omnix blueprint
+```mermaid
+flowchart TD
+    Goal[Build goal] --> Architecture[Generate architecture blueprint]
+    Architecture --> Plan[Plan tasks and dependencies]
+    Plan --> Workers[Run ready frontend, backend, database, and routing tasks]
+    Workers --> Integrate[Integrate saved artifacts]
+    Integrate --> QA[Evaluate quality and gaps]
+    QA --> Pass{Quality threshold met?}
+    Pass -->|Yes| Report[Save build report]
+    Pass -->|No, repair cycles remain| Repair[Generate repair plan and artifacts]
+    Repair --> QA
+    Pass -->|No, repair limit reached| Report
 ```
 
-Commands operate on the current working directory by default. Use `--workspace /path/to/project` where supported to target another project root.
+Independent ready tasks can run in parallel. QA produces a model-assisted
+evaluation. Generated artifacts and reports are saved for review before you
+apply changes or run your application's tests.
 
-## CLI commands
+## Command guide
 
-The current Typer application registers these commands:
-
-| Area | Commands |
+| Task | Commands |
 | --- | --- |
-| Project setup | `omnix init`, `omnix config` |
-| Conversation/context | `omnix chat`, `omnix memory`, `omnix goals`, `omnix decisions` |
-| Models/providers | `omnix models`, `omnix ping` |
-| Architecture | `omnix architect`, `omnix blueprint` |
-| Planning | `omnix plan`, `omnix tasks` |
-| Worker execution | `omnix execute`, `omnix execute-all`, `omnix execution` |
-| Integration | `omnix integrate`, `omnix integration` |
-| Quality | `omnix qa`, `omnix quality` |
-| Repair | `omnix repair`, `omnix repairs` |
-| Artifacts | `omnix artifacts`, `omnix artifact` |
-| Autonomous builds | `omnix build`, `omnix build-status`, `omnix builds` |
+| Start and configure a workspace | `omnix init`, `omnix config`, `omnix models`, `omnix ping ROLE` |
+| Discuss or inspect project context | `omnix chat "message"`, `omnix memory`, `omnix goals`, `omnix decisions` |
+| Create and inspect architecture | `omnix architect`, `omnix blueprint` |
+| Plan and run engineering tasks | `omnix plan`, `omnix tasks`, `omnix execute TASK_ID`, `omnix execute-all`, `omnix execution` |
+| Integrate and inspect outputs | `omnix integrate`, `omnix integration`, `omnix artifacts`, `omnix artifact ARTIFACT_ID` |
+| Check quality and repair issues | `omnix qa`, `omnix quality`, `omnix repair`, `omnix repairs` |
+| Run the complete pipeline | `omnix build "goal"`, `omnix build-status`, `omnix builds` |
+| Use a linked Omnix workspace | `omnix login`, `omnix link`, `omnix status`, `omnix issues list`, `omnix sessions history` |
+| Manage a terminal conversation | `/new`, `/resume`, `/context`, `/changes`, `/exit` |
 
-Use `omnix <command> --help` (or `uv run omnix <command> --help` from source) for the current command signature and options.
+Run `omnix COMMAND --help` for flags and examples. The
+[terminal reference](ai-cli/docs/TUI.md) covers shortcuts and the
+[Omnix integration contract](ai-cli/docs/omnix-integration-v1.md) covers linked
+workspaces, GitHub issues, and publishing tasks and decisions.
 
-## Providers
+## Repository and support
 
-The provider layer is model/provider-agnostic by design. The repository currently contains a working **OpenAI adapter** plus boundaries for **Anthropic, Google, OpenRouter, and DeepSeek**. Treat a provider as available only when its adapter is implemented and configured; placeholder boundaries are not equivalent to live support.
+| Path | Contents |
+| --- | --- |
+| [ai-cli/](ai-cli/) | Python engine, provider adapters, bridge, project state, and tests |
+| [rust-tui/](rust-tui/) | Native Rust terminal UI and unified launcher |
+| [packaging/](packaging/) | Platform archives, installer, and install verification |
 
-Provider credentials are loaded from environment-backed settings. Never commit `.env` files or API keys.
-
-## Persistent project state
-
-Omnix stores validated project-local state under `.project/`. Depending on the workflows you run, that state can include:
-
-- project memory and conversation history;
-- goals and decisions;
-- architecture blueprints;
-- plans and tasks;
-- generated worker artifacts;
-- integration results;
-- execution plans, reports, and history;
-- QA reports;
-- repair plans, artifacts, reports, and cycle history;
-- autonomous build reports/history and final package metadata.
-
-This state is part of the product model: Omnix is designed to understand an ongoing project, not just answer isolated prompts.
-
-## Autonomous build workflow
-
-The Phase 10 build orchestrator coordinates the implemented engineering stages as one explicit workflow:
-
-```text
-Architect
-   ↓
-Planner
-   ↓
-Parallel worker execution
-   ↓
-Integration
-   ↓
-QA
-   ↓
-Repair (when required)
-   ↓
-Finalize
-```
-
-Start an autonomous build with the command supported by your current project state:
-
-```bash
-uv run omnix build
-```
-
-Inspect build state/history with:
-
-```bash
-uv run omnix build-status
-uv run omnix builds
-```
-
-## Website
-
-The public Omnix CLI website lives under:
-
-```text
-web_app/website/
-```
-
-Website specifications and product/design documentation live directly under `web_app/`.
-
-The current website implementation includes:
-
-- product/release truth discovery;
-- Next.js + React + strict TypeScript foundation;
-- reusable design-system primitives;
-- responsive Header + Hero;
-- official Omnix branding;
-- a source-backed CLI walkthrough;
-- accessibility, responsive, Vitest, and Playwright coverage for the implemented phases.
-
-The website intentionally does not expose a fake stable-download CTA while the repository has no verified stable release.
-
-### Website development
-
-```bash
-cd web_app/website
-npm install
-npm run dev
-```
-
-Use the scripts defined in `web_app/website/package.json` for formatting, linting, typechecking, tests, production build, and Playwright checks.
-
-## Development checks
-
-For the Python CLI:
-
-```bash
-cd ai-cli
-uv sync --extra dev
-uv run pytest
-uv run ruff check .
-uv run mypy omnix_cli
-```
-
-The Rust frontend, engine bridge and packaged `omnix` launcher are migration work;
-their build and verification commands will be documented after the workspace and
-protocol are established. See [#71](https://github.com/Bibek200619/Omnix-CLI/issues/71)
-and [#72](https://github.com/Bibek200619/Omnix-CLI/issues/72).
-
-For the website, run its repository-defined quality scripts from `web_app/website/` before opening or merging a PR.
-
-## Repository workflow
-
-Changes intended for `main` should be developed on a feature/fix/chore branch and merged through a pull request. Do **not** push directly to `main`.
-
-Current project tracking is organized through GitHub Issues and the shared **Omnix Development Board**:
-
-- Omnix CLI website tracker: [#44](https://github.com/Bibek200619/Omnix-CLI/issues/44)
-- Rust terminal frontend migration: [#69](https://github.com/Bibek200619/Omnix-CLI/issues/69)
-- Ratatui/Crossterm frontend: [#71](https://github.com/Bibek200619/Omnix-CLI/issues/71)
-- CLI packaging and runtime: [#72](https://github.com/Bibek200619/Omnix-CLI/issues/72)
-- Stack documentation: [#73](https://github.com/Bibek200619/Omnix-CLI/issues/73)
-- Omnix CLI ↔ Omnix integration epic: [#45](https://github.com/Bibek200619/Omnix-CLI/issues/45)
-- Shared board-link tracker: [#54](https://github.com/Bibek200619/Omnix-CLI/issues/54)
-- Omnix-side board anchor: [Omnix #224](https://github.com/Bibek200619/Omnix/issues/224)
-- Omnix Development Board: https://github.com/users/Bibek200619/projects/9
-
-## Future: one Omnix product experience
-
-Omnix CLI and the main **Omnix** application remain separate codebases today, but their future integration is already planned.
-
-The intended product boundary is:
-
-```text
-Omnix
-workspace / identity / collaboration / permissions / approvals / cloud coordination
-                            │
-                            │ versioned integration contract
-                            ▼
-Omnix CLI
-Rust terminal frontend (target) / Python engine (current agents, artifacts, QA, repair, builds)
-```
-
-The integration roadmap deliberately preserves standalone/offline CLI operation and avoids turning Omnix into a generic remote shell. See [Omnix-CLI #45](https://github.com/Bibek200619/Omnix-CLI/issues/45) and [Omnix #217](https://github.com/Bibek200619/Omnix/issues/217).
-
-The proposed v1 contract is documented in the [Omnix + Omnix CLI Integration RFC](https://github.com/Bibek200619/Omnix/blob/main/docs/integrations/omnix-cli-integration-rfc-v1.md); CLI-specific ownership and implementation notes are in [`ai-cli/docs/omnix-integration-v1.md`](ai-cli/docs/omnix-integration-v1.md). These documents describe planned work; the CLI does not yet implement account linking or remote execution.
-
-## Repository layout
-
-```text
-Omnix-CLI/
-├── ai-cli/                 # Current Python CLI and AI engine; retained during Rust TUI migration
-├── rust-tui/               # Rust/Ratatui frontend prototype (engine bridge pending)
-├── CLI_ARCHITECTURE.md     # Rust frontend + Python engine migration plan
-├── web_app/
-│   ├── *.md                # Website/product/design specifications
-│   ├── ref/                # Visual references and original brand assets
-│   └── website/            # Next.js public website
-├── CODEX.md                # Repository instructions for Codex
-├── GEMINI.md               # Additional project context
-├── agent.md                # Agent workflow guidance
-└── README.md
-```
-
-## Current release state
-
-- Source package version: `0.1.0`
-- Python requirement: `>=3.12`
-- Stable GitHub Release: **not yet verified / currently absent**
-- Official binary/download flow: **not yet available**
-- Source preview: **available**
-
-Until a real release pipeline is established, use the repository source and do not publish unofficial install commands as if they were supported distribution methods.
-
-## License
-
-No repository license is currently declared. Add an explicit license before treating the project as generally redistributable open-source software.
+Read the [architecture notes](CLI_ARCHITECTURE.md) and
+[contribution guide](CONTRIBUTING.md). Report problems in
+[GitHub Issues](https://github.com/bibek200620/Omnix-CLI/issues) or follow the
+[security policy](SECURITY.md) for private reports. The project uses the
+[MIT license](LICENSE).

@@ -8,6 +8,7 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,13 +32,13 @@ SUPPORTED_CAPABILITIES = {("plan", 1), ("build", 1), ("qa", 1), ("repair", 1)}
 REMOTE_HISTORY_FILE = "omnix_remote_sessions.json"
 
 
-class _SelectedRepairContextBuilder:
+class _SelectedRepairContextBuilder(RepairContextBuilder):
     def __init__(self, state: StateManager, finding_ids: set[str]) -> None:
-        self._base = RepairContextBuilder(state)
+        super().__init__(state)
         self._finding_ids = finding_ids
 
     def build_context(self) -> dict[str, Any]:
-        context = self._base.build_context()
+        context = super().build_context()
         quality = context.get("quality_report", {})
         findings = quality.get("findings", [])
         available = {item.get("id") for item in findings if isinstance(item, dict)}
@@ -88,15 +89,15 @@ def _artifact_manifest(
                 [artifact.task_id],
             )
         )
-    for artifact in state.list_repair_artifacts():
+    for repair_artifact in state.list_repair_artifacts():
         artifacts.append(
             (
-                f"repair:{artifact.id}",
-                artifact.id,
+                f"repair:{repair_artifact.id}",
+                repair_artifact.id,
                 "repair_artifact",
-                artifact.title,
-                artifact.content,
-                [artifact.repair_plan_id, artifact.qa_finding_id],
+                repair_artifact.title,
+                repair_artifact.content,
+                [repair_artifact.repair_plan_id, repair_artifact.qa_finding_id],
             )
         )
     changed_artifacts = []
@@ -148,9 +149,9 @@ async def _run_capability(
     state: StateManager,
     capability: str,
     capability_input: dict[str, Any],
-    progress_callback,
+    progress_callback: Callable[[str], bool],
     local_run_id: str | None = None,
-):
+) -> tuple[str, bool]:
     if capability == "build":
         orchestrator = AutonomousOrchestrator(state, config=BuildConfig())
 
@@ -195,21 +196,21 @@ async def _run_capability(
         )
     _require_local_run(state, capability_input["local_run_id"])
     if capability == "qa":
-        result = await QAAgent(state).evaluate()
-        summary = result.summary
+        qa_result = await QAAgent(state).evaluate()
+        qa_summary = qa_result.summary
         return (
-            f"QA completed with quality score {summary.quality_score} and "
-            f"{summary.critical_issues} critical findings.",
-            summary.status.value not in {"FAILED", "REVIEW_REQUIRED"},
+            f"QA completed with quality score {qa_summary.quality_score} and "
+            f"{qa_summary.critical_issues} critical findings.",
+            qa_summary.status.value not in {"FAILED", "REVIEW_REQUIRED"},
         )
     finding_ids = set(capability_input["finding_ids"])
-    result = await RepairAgent(
+    repair_result = await RepairAgent(
         state,
         context_builder=_SelectedRepairContextBuilder(state, finding_ids),
     ).repair()
     return (
-        f"Repair processed {result.repair_report.issues_processed} requested findings "
-        f"and generated {result.repair_report.artifacts_generated} artifacts.",
+        f"Repair processed {repair_result.repair_report.issues_processed} requested findings "
+        f"and generated {repair_result.repair_report.artifacts_generated} artifacts.",
         True,
     )
 
@@ -663,7 +664,7 @@ def _work_once_locked(state: StateManager, api: OmnixApi, *, confirm: bool) -> i
             }
         if terminal_event_type == "run.succeeded":
             terminal_payload = {"kind": terminal_event_type, "summary": summary[:4096]}
-        result_events = [
+        result_events: list[dict[str, Any]] = [
             {
                 "event_type": "phase.progress",
                 "payload": {"kind": "phase.progress", "phase": capability, "message": message},

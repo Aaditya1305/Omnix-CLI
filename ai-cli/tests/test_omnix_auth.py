@@ -94,6 +94,60 @@ def test_cli_api_rotates_expired_access_credentials_before_request() -> None:
     assert store.value["refresh_token"] == "new-refresh"
 
 
+def test_login_retries_legacy_scopes_when_api_rejects_workspace_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manager = StateManager(tmp_path)
+    manager.init_project(project_name="Example")
+
+    class Store:
+        saved = None
+
+        def read(self, _project_id: str):
+            return None
+
+        def write(self, _project_id: str, credentials):
+            self.saved = credentials
+
+    store = Store()
+    api = OmnixApi("project-1", store=store)
+    code_requests = []
+
+    def raw(method, path, payload=None, token=None):
+        if path == "/device/code":
+            code_requests.append(payload["scopes"])
+            if "workspace:write" in payload["scopes"]:
+                raise OmnixAuthError("Unsupported scope", status_code=422)
+            return {
+                "verification_uri": "https://example.test/device",
+                "user_code": "ABCDEFGHJKLMN",
+                "device_code": "device-code",
+                "expires_in": 60,
+                "interval": 2,
+            }
+        if path == "/token":
+            return {
+                "device_id": "device-1",
+                "access_token": "access",
+                "refresh_token": "refresh",
+                "expires_in": 900,
+                "refresh_expires_in": 3600,
+                "scopes": payload.get("scopes") or ["workspace:read", "project:link"],
+            }
+        raise AssertionError(f"Unexpected request: {method} {path}")
+
+    monkeypatch.setattr(api, "_raw", raw)
+    monkeypatch.setattr("omnix_cli.integrations.omnix_auth.webbrowser.open", lambda _url: True)
+
+    result = api.login(manager, timeout_seconds=5)
+
+    assert "workspace:write" in code_requests[0]
+    assert "workspace:write" not in code_requests[1]
+    assert result["credentials"]["device_id"] == "device-1"
+    assert store.saved["device_id"] == "device-1"
+    api.close()
+
+
 def test_revoked_api_response_preserves_http_status_for_safe_work_stopping() -> None:
     class Store:
         def read(self, _project_id: str):

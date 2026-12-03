@@ -5,6 +5,11 @@ edition = "2024"
 rust-version = "1.88"
 description = "Rust terminal frontend for Omnix CLI"
 publish = false
+license = "MIT"
+
+[[bin]]
+name = "omnix"
+path = "src/main.rs"
 
 [dependencies]
 crossterm = "0.29"

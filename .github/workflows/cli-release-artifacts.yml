@@ -1,62 +1,120 @@
 name: CLI release artifacts
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing draft release targeting this main commit
+        type: string
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: cli-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
-  build-and-attest:
+  build:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-22.04
+          - target: macos-aarch64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Verify release versions
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          from pathlib import Path
+
+          engine = tomllib.loads(Path("ai-cli/pyproject.toml").read_text())["project"]["version"]
+          native = tomllib.loads(Path("rust-tui/Cargo.toml").read_text())["package"]["version"]
+          tag = os.environ["RELEASE_TAG"]
+          if tag != f"v{engine}" or engine != native:
+              raise SystemExit("Tag, engine version, and native version must agree.")
+          PY
+      - name: Set up build tools
+        run: |
+          rustup update stable
+          python -m pip install uv==0.11.22
+      - name: Build and verify the platform package
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          uv build --out-dir dist ai-cli
+          uv export --directory ai-cli --locked --no-dev --no-emit-project \
+            --format requirements.txt --output-file ../dist/requirements.txt
+          cargo test --locked --manifest-path rust-tui/Cargo.toml
+          cargo build --locked --release --manifest-path rust-tui/Cargo.toml
+          python packaging/verify-install.py \
+            --binary rust-tui/target/release/omnix --wheel dist/*.whl \
+            --requirements dist/requirements.txt --target "$TARGET"
+          python packaging/create-bundle.py \
+            --binary rust-tui/target/release/omnix --wheel-dir dist \
+            --requirements dist/requirements.txt --uninstaller packaging/uninstall.sh \
+            --target "$TARGET" --output "dist/omnix-$TARGET.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundle-${{ matrix.target }}
+          path: dist/omnix-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.target == 'linux-x86_64'
+        with:
+          name: engine
+          path: |
+            dist/*.whl
+            dist/omnix_cli-*.tar.gz
+          if-no-files-found: error
+
+  attach:
+    needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - name: Check out release source
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          python-version: "3.12"
-
-      - name: Validate release tag matches CLI version
-        working-directory: ai-cli
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Add installer and generate checksums
         run: |
-          python - <<'PY'
-          import os
-          import tomllib
-          from pathlib import Path
-
-          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          expected = f"v{version}"
-          if os.environ["RELEASE_TAG"] != expected:
-              raise SystemExit(f"release tag must be {expected}")
-          PY
-
-      - name: Build wheel and source archive
-        run: |
-          python -m pip install --upgrade build
-          python -m build --wheel --sdist --outdir dist ai-cli
-
-      - name: Create SHA-256 checksums
-        run: sha256sum dist/*.whl dist/*.tar.gz > dist/SHA256SUMS
-
-      - name: Attest release artifacts
-        uses: actions/attest@v4
+          cp packaging/install.sh dist/
+          cd dist
+          sha256sum omnix-*.tar.gz omnix_cli-*.tar.gz *.whl install.sh > SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
-            dist/*.whl
             dist/*.tar.gz
-            dist/SHA256SUMS
-
-      - name: Upload artifacts to the published release
+            dist/*.whl
+            dist/install.sh
+      - name: Attach verified assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/* --clobber
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          test "$(gh release view "$RELEASE_TAG" --json isDraft,targetCommitish \
+            --jq 'select(.isDraft) | .targetCommitish')" = "$GITHUB_SHA"
+          gh release upload "$RELEASE_TAG" dist/*
