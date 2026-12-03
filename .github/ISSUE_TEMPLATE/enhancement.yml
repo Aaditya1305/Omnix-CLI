@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose an improvement to Omnix.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the problem and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed behavior
+      description: Describe the user-facing behavior and give an example.
+    validations:
+      required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation notes
+      description: Share related components, constraints, or open questions.
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and privacy
+      description: Describe any new data, credentials, permissions, or outbound requests.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List the observable outcomes that would complete the work.
+    validations:
+      required: true

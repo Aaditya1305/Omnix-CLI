@@ -29,6 +29,7 @@ def main() -> None:
     epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
     with tempfile.TemporaryDirectory(prefix="omnix-bundle-") as temporary:
         bundle = Path(temporary)
+        shutil.copy2(Path(__file__).resolve().parents[1] / "LICENSE", bundle / "LICENSE")
         shutil.copy2(args.binary, bundle / "omnix")
         shutil.copy2(wheels[0], bundle / wheels[0].name)
         shutil.copy2(args.requirements, bundle / "requirements.txt")

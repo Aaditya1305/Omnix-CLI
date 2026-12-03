@@ -1,126 +1,120 @@
 name: CLI release artifacts
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing draft release targeting this main commit
+        type: string
+        required: true
 
 permissions:
   contents: read
 
+concurrency:
+  group: cli-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: linux-x86_64
             runner: ubuntu-22.04
-            binary: omnix
           - target: macos-aarch64
             runner: macos-14
-            binary: omnix
     runs-on: ${{ matrix.runner }}
-    env:
-      SOURCE_DATE_EPOCH: "0"
-    permissions:
-      contents: read
+    timeout-minutes: 25
     steps:
-      - name: Check out release source
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-
-      - name: Set up Rust
-        run: rustup update stable
-
-      - name: Install uv
-        run: python -m pip install "uv==0.11.22"
-
-      - name: Validate release tag matches CLI version
-        working-directory: ai-cli
+      - name: Verify release versions
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           python - <<'PY'
-          import os
-          import tomllib
+          import os, tomllib
           from pathlib import Path
 
-          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          expected = f"v{version}"
-          if os.environ["RELEASE_TAG"] != expected:
-              raise SystemExit(f"release tag must be {expected}")
+          engine = tomllib.loads(Path("ai-cli/pyproject.toml").read_text())["project"]["version"]
+          native = tomllib.loads(Path("rust-tui/Cargo.toml").read_text())["package"]["version"]
+          tag = os.environ["RELEASE_TAG"]
+          if tag != f"v{engine}" or engine != native:
+              raise SystemExit("Tag, engine version, and native version must agree.")
           PY
-
-      - name: Build Python engine wheel
+      - name: Set up build tools
         run: |
-          python -m pip install --upgrade build
-          python -m build --wheel --outdir dist ai-cli
-          uv export --directory ai-cli --locked --no-dev --no-emit-project \
-            --format requirements.txt --output-file ../dist/requirements.txt
-
-      - name: Build Rust terminal frontend
-        run: cargo build --locked --release --manifest-path rust-tui/Cargo.toml
-
-      - name: Assemble platform archive
+          rustup update stable
+          python -m pip install uv==0.11.22
+      - name: Build and verify the platform package
         env:
           TARGET: ${{ matrix.target }}
-          BINARY: ${{ matrix.binary }}
         run: |
+          uv build --out-dir dist ai-cli
+          uv export --directory ai-cli --locked --no-dev --no-emit-project \
+            --format requirements.txt --output-file ../dist/requirements.txt
+          cargo test --locked --manifest-path rust-tui/Cargo.toml
+          cargo build --locked --release --manifest-path rust-tui/Cargo.toml
+          python packaging/verify-install.py \
+            --binary rust-tui/target/release/omnix --wheel dist/*.whl \
+            --requirements dist/requirements.txt --target "$TARGET"
           python packaging/create-bundle.py \
-            --binary "rust-tui/target/release/${BINARY}" \
-            --wheel-dir dist \
-            --requirements dist/requirements.txt \
-            --uninstaller packaging/uninstall.sh \
-            --target "$TARGET" \
-            --output "dist/omnix-${TARGET}.tar.gz"
-
-      - name: Upload platform archive for release assembly
-        uses: actions/upload-artifact@v4
+            --binary rust-tui/target/release/omnix --wheel-dir dist \
+            --requirements dist/requirements.txt --uninstaller packaging/uninstall.sh \
+            --target "$TARGET" --output "dist/omnix-$TARGET.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: omnix-${{ matrix.target }}
+          name: bundle-${{ matrix.target }}
           path: dist/omnix-${{ matrix.target }}.tar.gz
           if-no-files-found: error
-          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.target == 'linux-x86_64'
+        with:
+          name: engine
+          path: |
+            dist/*.whl
+            dist/omnix_cli-*.tar.gz
+          if-no-files-found: error
 
-  publish:
+  attach:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - name: Check out release source
-        uses: actions/checkout@v4
-
-      - name: Download platform archives
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
-          pattern: omnix-*
           merge-multiple: true
-
-      - name: Add install and removal scripts
-        run: cp packaging/*.sh dist/
-
-      - name: Create release checksums
-        run: (cd dist && sha256sum omnix-*.tar.gz install.sh uninstall.sh > SHA256SUMS)
-
-      - name: Attest release artifacts
-        uses: actions/attest@v4
+      - name: Add installer and generate checksums
+        run: |
+          cp packaging/install.sh dist/
+          cd dist
+          sha256sum omnix-*.tar.gz omnix_cli-*.tar.gz *.whl install.sh > SHA256SUMS
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: |
-            dist/omnix-*.tar.gz
+            dist/*.tar.gz
+            dist/*.whl
             dist/install.sh
-            dist/uninstall.sh
-            dist/SHA256SUMS
-
-      - name: Upload verified artifacts to the published release
+      - name: Attach verified assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" dist/* --clobber
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          test "$(gh release view "$RELEASE_TAG" --json isDraft,targetCommitish \
+            --jq 'select(.isDraft) | .targetCommitish')" = "$GITHUB_SHA"
+          gh release upload "$RELEASE_TAG" dist/*

@@ -12,7 +12,7 @@ uses the versioned JSON Lines protocol in `omnix_cli.bridge`. Agents, providers,
 project state, command handlers and engineering execution remain in Python. The Python
 console entry point remains available for development and fallback use. See the
 [migration architecture](../CLI_ARCHITECTURE.md) and
-[tracking issue #69](https://github.com/Bibek200619/Omnix-CLI/issues/69).
+[packaging guide](../packaging/README.md).
 
 Phase 0 is implemented. It provides:
 

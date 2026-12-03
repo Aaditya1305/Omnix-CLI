@@ -14,3 +14,8 @@ rust-tui/target/
 .env.*
 !.env.example
 .idea/
+
+# Workspace state and generated code graphs
+.project/
+.omnix/
+graphify-out/

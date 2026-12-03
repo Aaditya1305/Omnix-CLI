@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from typer.core import TyperGroup
 from typer.main import get_command
 
 from omnix_cli.cli.main import app
@@ -34,7 +35,7 @@ MAX_DIFF_ROWS = 400
 
 def _catalog() -> list[Command]:
     command = get_command(app)
-    return commands_for(command)
+    return commands_for(command) if isinstance(command, TyperGroup) else []
 
 
 class Bridge:

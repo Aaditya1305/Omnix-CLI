@@ -1,9 +1,8 @@
 # Omnix CLI packaging
 
 The release workflow builds a Rust `omnix` frontend and a Python engine wheel into
-one archive for each supported target. No public release exists yet; the install
-script should only be shared after the release workflow has produced and verified
-the assets for a tagged version.
+one archive for each supported target. Downloads are attached to the
+[GitHub release](https://github.com/bibek200620/Omnix-CLI/releases).
 
 ## Supported release targets
 
@@ -23,10 +22,11 @@ dependency versions and hashes exported from `ai-cli/uv.lock`, and puts a small
 `omnix` launcher in `~/.local/bin`. Python 3.12 or newer, `curl`, and a SHA-256 utility
 must be available. Add `~/.local/bin` to `PATH` if the installer reports it is missing.
 
-After a verified release is published, install or upgrade with:
+Install or upgrade with:
 
 ```sh
-curl -fsSL https://github.com/Bibek200619/Omnix-CLI/releases/latest/download/install.sh | sh
+curl -fL https://github.com/bibek200620/Omnix-CLI/releases/latest/download/install.sh -o omnix-install.sh
+sh omnix-install.sh
 ```
 
 Running the same command again upgrades the application runtime in place. The CLI
@@ -46,8 +46,11 @@ and account credentials unchanged.
 
 ## Release verification
 
-The release workflow runs only for a published release whose tag matches the Python
-package version. It compiles the Rust binary on native runners, packages the wheel,
-generates checksums, and attests the uploaded artifacts. The pull request package
-workflow separately verifies clean engine installation, command forwarding, project
-initialization, and a non-interactive TUI startup on both release targets.
+Download an archive and `SHA256SUMS` from the same release. Verify the archive
+using the matching checksum entry. With GitHub CLI, verify provenance using
+`gh attestation verify ARCHIVE --repo bibek200620/Omnix-CLI`.
+
+Maintainers can follow the [release checklist](../CONTRIBUTING.md#maintainer-release-checklist).
+The dispatch workflow builds and tests the archives on native runners, then
+attaches them, the standalone Python distributions, the installer, and checksums
+to the draft. CI verifies the installer lifecycle independently for pull requests.

@@ -45,7 +45,7 @@ selected workspace, and use existing Python handlers. Output is bounded and term
 control sequences are stripped before display. Account linking and approved remote
 work hand control back to the native terminal for their existing interactive prompts;
 the Rust UI does not bypass their consent flow. Secret values are not included in
-protocol events. See [issue #70](https://github.com/Bibek200619/Omnix-CLI/issues/70)
+protocol events. See [the bridge implementation](ai-cli/omnix_cli/bridge.py)
 for further contract hardening and protocol tests.
 
 ## Migration stages
@@ -67,9 +67,3 @@ product version and stable-release state remain governed by the Python package
 metadata and verified release artifacts; a Rust crate alone is not a product release.
 
 ## Tracking
-
-- [#69 Rust frontend migration](https://github.com/Bibek200619/Omnix-CLI/issues/69)
-- [#70 Versioned engine contract](https://github.com/Bibek200619/Omnix-CLI/issues/70)
-- [#71 Ratatui/Crossterm frontend](https://github.com/Bibek200619/Omnix-CLI/issues/71)
-- [#72 `omnix` packaging and runtime](https://github.com/Bibek200619/Omnix-CLI/issues/72)
-- [#73 Documentation status](https://github.com/Bibek200619/Omnix-CLI/issues/73)
