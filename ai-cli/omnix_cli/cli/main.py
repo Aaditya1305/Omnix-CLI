@@ -25,6 +25,7 @@ from omnix_cli.cli.commands.execute_all import execute_all_command, execution_co
 from omnix_cli.cli.commands.goals import goals_command
 from omnix_cli.cli.commands.init import init_command
 from omnix_cli.cli.commands.integration import integrate_command, integration_summary_command
+from omnix_cli.cli.commands.issues import issues_command
 from omnix_cli.cli.commands.memory import memory_command
 from omnix_cli.cli.commands.models import models_command
 from omnix_cli.cli.commands.omnix_account import (
@@ -103,6 +104,7 @@ app.command("ping")(ping_command)
 app.command("memory")(memory_command)
 app.command("goals")(goals_command)
 app.command("decisions")(decisions_command)
+app.command("issues")(issues_command)
 app.command("plan")(plan_command)
 app.command("tasks")(tasks_command)
 app.command("execute")(execute_command)

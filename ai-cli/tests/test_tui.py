@@ -60,7 +60,8 @@ async def eventually(predicate: Callable[[], bool]) -> None:
 def test_catalog_contains_real_workflows_and_separate_ui_actions() -> None:
     commands = commands_for(group())
     source = {c.name for c in commands if not c.local}
-    assert len(source) == 33
+    assert len(source) == 34
+    assert "issues" in source
     assert {"architect", "build", "repair", "sessions work", "sessions history"} <= source
     assert "tui" not in source
     assert {c.name for c in commands if c.local} == {
@@ -79,7 +80,7 @@ def test_catalog_contains_real_workflows_and_separate_ui_actions() -> None:
     assert command_path(commands, "architectural") is None
     ui = TerminalApp(group(), Path.cwd(), output=SizedOutput())
     ui.composer.text = "/"
-    assert len(ui.suggestions()) == 40
+    assert len(ui.suggestions()) == len(commands)
     assert {"new", "resume"} <= {command.name for command in ui.suggestions()}
     ui.composer.text = "/context"
     assert [command.name for command in ui.suggestions()] == ["context"]
