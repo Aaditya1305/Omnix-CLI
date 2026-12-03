@@ -37,9 +37,9 @@ source archive for environments that manage the engine separately.
 ```sh
 git clone https://github.com/bibek200620/Omnix-CLI.git
 cd Omnix-CLI
-uv sync --project ai-cli --frozen
-cargo build --locked --release --manifest-path rust-tui/Cargo.toml
-./rust-tui/target/release/omnix --version
+uv sync --project cli/engine --frozen
+cargo build --locked --release --manifest-path cli/terminal/Cargo.toml
+./cli/terminal/target/release/omnix --version
 ```
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and stable
@@ -140,19 +140,21 @@ apply changes or run your application's tests.
 | Manage a terminal conversation | `/new`, `/resume`, `/context`, `/changes`, `/exit` |
 
 Run `omnix COMMAND --help` for flags and examples. The
-[terminal reference](ai-cli/docs/TUI.md) covers shortcuts and the
-[Omnix integration contract](ai-cli/docs/omnix-integration-v1.md) covers linked
+[terminal reference](cli/engine/docs/TUI.md) covers shortcuts and the
+[Omnix integration contract](cli/engine/docs/omnix-integration-v1.md) covers linked
 workspaces, GitHub issues, and publishing tasks and decisions.
 
 ## Repository and support
 
+The CLI has one command, `omnix`. For contributions, choose the area that owns the behavior.
+
 | Path | Contents |
 | --- | --- |
-| [ai-cli/](ai-cli/) | Python engine, provider adapters, bridge, project state, and tests |
-| [rust-tui/](rust-tui/) | Native Rust terminal UI and unified launcher |
+| [cli/engine](cli/engine/) | Python engine, provider adapters, bridge, project state, and tests |
+| [cli/terminal](cli/terminal/) | Native Rust terminal UI and unified launcher |
 | [packaging/](packaging/) | Platform archives, installer, and install verification |
 
-Read the [architecture notes](CLI_ARCHITECTURE.md) and
+Read the [architecture notes](docs/architecture.md) and
 [contribution guide](CONTRIBUTING.md). Report problems in
 [GitHub Issues](https://github.com/bibek200620/Omnix-CLI/issues) or follow the
 [security policy](SECURITY.md) for private reports. The project uses the

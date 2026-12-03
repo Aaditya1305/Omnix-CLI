@@ -18,7 +18,7 @@ after its clean-machine CI and terminal-interaction checks pass.
 
 The installer selects the matching release archive, verifies its SHA-256 checksum,
 creates an isolated Python virtual environment, installs the engine wheel with the
-dependency versions and hashes exported from `ai-cli/uv.lock`, and puts a small
+dependency versions and hashes exported from `cli/engine/uv.lock`, and puts a small
 `omnix` launcher in `~/.local/bin`. Python 3.12 or newer, `curl`, and a SHA-256 utility
 must be available. Add `~/.local/bin` to `PATH` if the installer reports it is missing.
 
@@ -47,7 +47,7 @@ and account credentials unchanged.
 ## Release verification
 
 Download an archive and `SHA256SUMS` from the same release. Verify the archive
-using the matching checksum entry. With GitHub CLI, verify provenance using
+using the matching checksum entry. For releases with build attestations, verify provenance using
 `gh attestation verify ARCHIVE --repo bibek200620/Omnix-CLI`.
 
 Maintainers can follow the [release checklist](../CONTRIBUTING.md#maintainer-release-checklist).

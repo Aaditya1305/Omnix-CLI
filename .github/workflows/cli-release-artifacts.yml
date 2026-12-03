@@ -43,8 +43,8 @@ jobs:
           import os, tomllib
           from pathlib import Path
 
-          engine = tomllib.loads(Path("ai-cli/pyproject.toml").read_text())["project"]["version"]
-          native = tomllib.loads(Path("rust-tui/Cargo.toml").read_text())["package"]["version"]
+          engine = tomllib.loads(Path("cli/engine/pyproject.toml").read_text())["project"]["version"]
+          native = tomllib.loads(Path("cli/terminal/Cargo.toml").read_text())["package"]["version"]
           tag = os.environ["RELEASE_TAG"]
           if tag != f"v{engine}" or engine != native:
               raise SystemExit("Tag, engine version, and native version must agree.")
@@ -57,16 +57,16 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: |
-          uv build --out-dir dist ai-cli
-          uv export --directory ai-cli --locked --no-dev --no-emit-project \
-            --format requirements.txt --output-file ../dist/requirements.txt
-          cargo test --locked --manifest-path rust-tui/Cargo.toml
-          cargo build --locked --release --manifest-path rust-tui/Cargo.toml
+          uv build --out-dir dist cli/engine
+          uv export --directory cli/engine --locked --no-dev --no-emit-project \
+            --format requirements.txt --output-file ../../dist/requirements.txt
+          cargo test --locked --manifest-path cli/terminal/Cargo.toml
+          cargo build --locked --release --manifest-path cli/terminal/Cargo.toml
           python packaging/verify-install.py \
-            --binary rust-tui/target/release/omnix --wheel dist/*.whl \
+            --binary cli/terminal/target/release/omnix --wheel dist/*.whl \
             --requirements dist/requirements.txt --target "$TARGET"
           python packaging/create-bundle.py \
-            --binary rust-tui/target/release/omnix --wheel-dir dist \
+            --binary cli/terminal/target/release/omnix --wheel-dir dist \
             --requirements dist/requirements.txt --uninstaller packaging/uninstall.sh \
             --target "$TARGET" --output "dist/omnix-$TARGET.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
