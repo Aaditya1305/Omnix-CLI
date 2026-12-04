@@ -38,8 +38,9 @@ changes, use the [packaging guide](packaging/README.md).
 Keep each PR focused, link the issue, summarize user-facing changes, and record
 the checks you ran. Describe any effect on stored workspace data, provider calls,
 or credentials. Push to your topic branch and open the PR against `main`.
-GitHub Actions runs the CLI and package checks. Address review
-feedback and follow the repository's merge process.
+GitHub automatically requests a review from the maintainer when the PR is ready
+for review. Contributor PRs require one approving review before merge. Address
+review feedback and check the results of any GitHub Actions runs on your PR.
 
 ## Maintainer release checklist
 
