@@ -1,3 +1,5 @@
+mod logo;
+
 use std::{
     env,
     io::{self, BufRead, BufReader, BufWriter, Write},
@@ -23,25 +25,11 @@ use ratatui::{
     backend::CrosstermBackend,
     layout::{Alignment, Constraint, Direction, Layout, Position, Rect},
     style::{Color, Modifier, Style},
-    text::{Line, Span, Text},
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
 };
 use serde::Deserialize;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
-
-const PIXEL_MARK: [&str; 11] = [
-    "         BBAAAAAAB          ",
-    "     BAWWWWWWWWWWWWWAAB     ",
-    "   BWWWWWWWWWWWWWWWWWWWAB   ",
-    "  AWWWWWWWAAB   BAAAAAAAAB  ",
-    " AWWWWWWWA        BAAAAAAAB ",
-    " AWWWWWWWB         BAAAAAAB ",
-    " BWWWWWWWA         AAAAAAAB ",
-    "  AWWWWWAABB    BBAAAAAAAB  ",
-    "   BAAAAAAAAAAAAAAAAAAAAB   ",
-    "      BAAAAAAAAAAAAAAB      ",
-    "          BBBBBBBB          ",
-];
 
 #[derive(Clone)]
 struct Command {
@@ -146,6 +134,7 @@ impl Palette {
             } else {
                 Color::Rgb(211, 177, 105)
             },
+            no_color,
             ascii: env::var("OMNIX_ASCII").is_ok_and(|value| {
                 matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes")
             }),
@@ -357,6 +346,7 @@ struct Palette {
     status_model: Color,
     status_path: Color,
     status_attention: Color,
+    no_color: bool,
     ascii: bool,
 }
 
@@ -1698,9 +1688,9 @@ fn draw_welcome(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette)
         } else {
             "Type a goal, or / to browse commands."
         };
-    if area.height < PIXEL_MARK.len() as u16 + 3 {
-        if area.height >= PIXEL_MARK.len() as u16 {
-            let height = PIXEL_MARK.len() as u16;
+    if area.width < logo::WIDTH || area.height < logo::HEIGHT + 4 {
+        if area.width >= logo::WIDTH && area.height >= logo::HEIGHT {
+            let height = logo::HEIGHT;
             let logo_area = Rect {
                 x: area.x,
                 y: area.y + area.height.saturating_sub(height) / 2,
@@ -1708,7 +1698,7 @@ fn draw_welcome(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette)
                 height,
             };
             frame.render_widget(
-                Paragraph::new(Text::from_iter(pixel_mark_lines(palette)))
+                Paragraph::new(logo::lines(palette.ascii, palette.no_color))
                     .alignment(Alignment::Center),
                 logo_area,
             );
@@ -1765,7 +1755,7 @@ fn draw_welcome(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette)
         );
         return;
     }
-    let logo_height = PIXEL_MARK.len() as u16;
+    let logo_height = logo::HEIGHT;
     let total = logo_height.saturating_add(4);
     let top = area.y.saturating_add(area.height.saturating_sub(total) / 2);
     let logo_area = Rect {
@@ -1776,7 +1766,7 @@ fn draw_welcome(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette)
     };
 
     frame.render_widget(
-        Paragraph::new(Text::from_iter(pixel_mark_lines(palette))).alignment(Alignment::Center),
+        Paragraph::new(logo::lines(palette.ascii, palette.no_color)).alignment(Alignment::Center),
         logo_area,
     );
 
@@ -1807,36 +1797,6 @@ fn draw_welcome(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette)
         .alignment(Alignment::Center),
         copy_area,
     );
-}
-
-fn pixel_mark_lines(palette: &Palette) -> Vec<Line<'static>> {
-    PIXEL_MARK
-        .iter()
-        .map(|row| {
-            Line::from(
-                row.chars()
-                    .map(|pixel| {
-                        let color = match pixel {
-                            'W' => palette.text,
-                            'A' => palette.accent,
-                            'B' => palette.muted,
-                            _ => palette.background,
-                        };
-                        let glyph = match (pixel, palette.ascii) {
-                            ('W', true) => "#",
-                            ('A', true) => "+",
-                            ('B', true) => ".",
-                            ('W', false) => "█",
-                            ('A', false) => "▓",
-                            ('B', false) => "▒",
-                            _ => " ",
-                        };
-                        Span::styled(glyph.to_owned(), Style::default().fg(color))
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect()
 }
 
 fn draw_command_palette(
