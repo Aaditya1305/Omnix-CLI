@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/omnix-logo.png" width="96" height="96" alt="Omnix logo" />
+  <img src="docs/assets/omnix-logo.png" width="216" height="108" alt="Blue watercolor OX logo for Omnix CLI" />
 
 # Omnix CLI
 
@@ -12,7 +12,7 @@ and a quality report from your terminal.
 
 </div>
 
-![Omnix CLI welcome screen in a fresh workspace](docs/assets/omnix-welcome.png)
+![Omnix CLI welcome screen with the blue OX logo in a fresh workspace](docs/assets/omnix-welcome.png)
 
 ## Install
 
