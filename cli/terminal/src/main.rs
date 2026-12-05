@@ -1252,11 +1252,23 @@ fn parse_args(args: Vec<std::ffi::OsString>) -> io::Result<Option<(PathBuf, bool
             format!("Unknown argument: {}", arg.to_string_lossy()),
         ));
     }
-    workspace = workspace.canonicalize()?;
+    let supplied_workspace = workspace.clone();
+    workspace = workspace.canonicalize().map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!(
+                "Could not open workspace '{}': {error}",
+                supplied_workspace.display()
+            ),
+        )
+    })?;
     if !workspace.is_dir() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "The workspace path must be a directory.",
+            format!(
+                "Workspace path '{}' is not a directory.",
+                supplied_workspace.display()
+            ),
         ));
     }
     Ok(Some((workspace, plain)))
@@ -2248,5 +2260,33 @@ mod tests {
             "demo"
         ])));
         assert!(should_run_engine_cli(&args(&["tui", "--theme", "blue"])));
+    }
+
+    #[test]
+    fn workspace_errors_include_the_supplied_path() {
+        let temp = tempfile::tempdir().unwrap();
+        let missing = temp.path().join("missing");
+        let error =
+            parse_args(vec!["--workspace".into(), missing.clone().into_os_string()]).unwrap_err();
+        assert!(error.to_string().contains(&missing.display().to_string()));
+
+        let file = temp.path().join("file");
+        std::fs::write(&file, "not a directory").unwrap();
+        let error =
+            parse_args(vec!["--workspace".into(), file.clone().into_os_string()]).unwrap_err();
+        assert!(error.to_string().contains(&file.display().to_string()));
+    }
+
+    #[test]
+    fn workspace_path_with_spaces_is_accepted() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("omnix workspace");
+        std::fs::create_dir(&path).unwrap();
+
+        let parsed = parse_args(vec!["--workspace".into(), path.clone().into_os_string()])
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(parsed.0, path.canonicalize().unwrap());
     }
 }
