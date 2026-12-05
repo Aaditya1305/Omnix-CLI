@@ -2245,7 +2245,6 @@ fn draw_footer(frame: &mut Frame<'_>, area: Rect, app: &App, palette: &Palette) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn shift_return_adds_a_line_without_submitting() {
@@ -2305,36 +2304,29 @@ mod tests {
 
     #[test]
     fn workspace_errors_include_the_supplied_path() {
-        let missing = env::temp_dir().join(format!(
-            "omnix-missing-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let temp = tempfile::tempdir().unwrap();
+        let missing = temp.path().join("missing");
         let error =
             parse_args(vec!["--workspace".into(), missing.clone().into_os_string()]).unwrap_err();
         assert!(error.to_string().contains(&missing.display().to_string()));
 
-        let file = env::temp_dir().join(format!("omnix-file-{}", std::process::id()));
+        let file = temp.path().join("file");
         std::fs::write(&file, "not a directory").unwrap();
         let error =
             parse_args(vec!["--workspace".into(), file.clone().into_os_string()]).unwrap_err();
         assert!(error.to_string().contains(&file.display().to_string()));
-        std::fs::remove_file(file).unwrap();
     }
 
     #[test]
     fn workspace_path_with_spaces_is_accepted() {
-        let path = env::temp_dir().join(format!("omnix workspace {}", std::process::id()));
-        std::fs::create_dir_all(&path).unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("omnix workspace");
+        std::fs::create_dir(&path).unwrap();
 
         let parsed = parse_args(vec!["--workspace".into(), path.clone().into_os_string()])
             .unwrap()
             .unwrap();
 
         assert_eq!(parsed.0, path.canonicalize().unwrap());
-        std::fs::remove_dir(path).unwrap();
     }
 }
