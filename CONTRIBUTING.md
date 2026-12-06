@@ -49,11 +49,15 @@ request merged into `main`. The workflow refreshes the full history and opens or
 updates a single documentation PR for review. Maintainer accounts listed in the
 generator, bots, and the credit update PRs are excluded.
 
-To enable the update PR, set the Actions repository secret
-`CONTRIBUTORS_PR_TOKEN` to a fine-grained personal access token restricted to
-`Omnix-CLI`, with **Contents** and **Pull requests** set to **Read and write**.
-Once the workflow is on `main`, maintainers can also run **Update contributor
-credits** manually from the Actions tab.
+The update PR uses a GitHub App identity so the code owner can review it.
+
+1. Register a [private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+   with webhooks disabled and **Contents** and **Pull requests** set to **Read and write**.
+2. Install the app on `Omnix-CLI` only. In the repository's Actions settings,
+   store its client ID in the variable `CONTRIBUTORS_APP_CLIENT_ID` and its
+   generated private key in the secret `CONTRIBUTORS_APP_PRIVATE_KEY`.
+3. Once the workflow is on `main`, run **Update contributor credits** from the
+   Actions tab to verify the installation.
 
 ## Maintainer release checklist
 

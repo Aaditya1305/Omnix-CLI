@@ -33,23 +33,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/update_contributors.py "$GITHUB_REPOSITORY"
 
-      - name: Check the contributor PR credential
-        id: credential
+      - name: Check the contributor GitHub App configuration
+        id: app-config
         env:
-          CONTRIBUTORS_PR_TOKEN: ${{ secrets.CONTRIBUTORS_PR_TOKEN }}
+          APP_CLIENT_ID: ${{ vars.CONTRIBUTORS_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.CONTRIBUTORS_APP_PRIVATE_KEY }}
         run: |
-          if [[ -n "$CONTRIBUTORS_PR_TOKEN" ]]; then
+          if [[ -n "$APP_CLIENT_ID" && -n "$APP_PRIVATE_KEY" ]]; then
             echo 'configured=true' >> "$GITHUB_OUTPUT"
           elif [[ -n "$(git status --porcelain -- CONTRIBUTORS.md)" ]]; then
-            echo '::error::Set the CONTRIBUTORS_PR_TOKEN repository secret to publish the contributor update PR.'
+            echo '::error::Configure the contributor GitHub App as described in CONTRIBUTING.md.'
             exit 1
           fi
 
+      - name: Create a repository-scoped GitHub App token
+        if: steps.app-config.outputs.configured == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.CONTRIBUTORS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CONTRIBUTORS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Open or update the contributor PR
-        if: steps.credential.outputs.configured == 'true'
+        if: steps.app-config.outputs.configured == 'true'
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
-          token: ${{ secrets.CONTRIBUTORS_PR_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           base: main
           branch: automation/contributor-thanks
           delete-branch: true
