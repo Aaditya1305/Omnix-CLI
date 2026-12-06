@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from omnix_cli.cli.main import app
@@ -37,6 +39,86 @@ def test_artifacts_list_with_content(tmp_path: Path) -> None:
     assert "art_001" in result.stdout
     assert "Test Artifact" in result.stdout
     assert "frontend" in result.stdout
+
+
+def test_artifacts_json_lists_every_artifact(tmp_path: Path) -> None:
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(
+        Artifact(
+            id="art_001",
+            task_id="task_001",
+            agent="frontend",
+            title="Login page – café ☕",
+            artifact_type=ArtifactType.FRONTEND_PAGE,
+            content="some content",
+        )
+    )
+    state_manager.save_artifact(
+        Artifact(
+            id="art_002",
+            task_id="task_002",
+            agent="backend",
+            title="API design",
+            artifact_type=ArtifactType.API_DESIGN,
+            content="other content",
+        )
+    )
+
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert isinstance(payload, list)
+    by_id = {item["id"]: item for item in payload}
+    assert by_id == {
+        "art_001": {
+            "id": "art_001",
+            "title": "Login page – café ☕",
+            "task_id": "task_001",
+            "agent": "frontend",
+            "artifact_type": "frontend_page",
+        },
+        "art_002": {
+            "id": "art_002",
+            "title": "API design",
+            "task_id": "task_002",
+            "agent": "backend",
+            "artifact_type": "api_design",
+        },
+    }
+
+
+def test_artifacts_json_empty_workspace_prints_empty_array(tmp_path: Path) -> None:
+    _initialized_project(tmp_path)
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+
+
+@pytest.mark.parametrize("bad_content", ["{not valid json", '{"id": "broken"}'])
+def test_artifacts_json_fails_on_a_malformed_artifact_file(
+    tmp_path: Path, bad_content: str
+) -> None:
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(_artifact("art_001"))
+    (state_manager.artifacts_dir / "broken.json").write_text(bad_content, encoding="utf-8")
+
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "broken.json" in result.stderr
+
+
+def test_artifacts_table_still_skips_a_malformed_artifact_file(tmp_path: Path) -> None:
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(_artifact("art_001"))
+    (state_manager.artifacts_dir / "broken.json").write_text("{not valid json", encoding="utf-8")
+
+    result = runner.invoke(app, ["artifacts", "-w", str(tmp_path)])
+
+    assert result.exit_code == 0
+    assert "art_001" in result.stdout
 
 
 def test_artifact_view(tmp_path: Path) -> None:
@@ -73,3 +155,14 @@ def _initialized_project(tmp_path: Path) -> StateManager:
     state_manager = StateManager(tmp_path)
     state_manager.init_project(project_name="Test")
     return state_manager
+
+
+def _artifact(artifact_id: str) -> Artifact:
+    return Artifact(
+        id=artifact_id,
+        task_id="task_001",
+        agent="frontend",
+        title="Test Artifact",
+        artifact_type=ArtifactType.FRONTEND_COMPONENT,
+        content="some content",
+    )

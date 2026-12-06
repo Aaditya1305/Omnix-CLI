@@ -199,8 +199,12 @@ class StateManager:
 
         self._write_model(self.tasks_path, TaskPlan.model_validate(tasks))
 
-    def list_artifacts(self) -> list[Artifact]:
-        """List all persisted artifacts."""
+    def list_artifacts(self, *, strict: bool = False) -> list[Artifact]:
+        """List all persisted artifacts.
+
+        Unreadable or malformed artifact files are skipped, unless ``strict`` is
+        true, in which case the first one raises ``ProjectStateValidationError``.
+        """
 
         if not self.artifacts_dir.exists():
             return []
@@ -211,6 +215,8 @@ class StateManager:
                 artifact = self._load_model(path, Artifact)
                 artifacts.append(artifact)
             except (ProjectStateValidationError, ProjectNotInitializedError):
+                if strict:
+                    raise
                 continue
         return sorted(artifacts, key=lambda a: a.generated_at, reverse=True)
 
