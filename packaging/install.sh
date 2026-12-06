@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-repo="Bibek200619/Omnix-CLI"
+repo="bibek200620/Omnix-CLI"
 system=$(uname -s)
 machine=$(uname -m)
 case "$system:$machine" in
