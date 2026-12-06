@@ -45,9 +45,10 @@ review feedback and check the results of any GitHub Actions runs on your PR.
 ## Contributor credits
 
 [Contributor credits](CONTRIBUTORS.md) count one PR per author for each pull
-request merged into `main`. The workflow refreshes the full history and opens or
-updates a single documentation PR for review. Maintainer accounts listed in the
-generator, bots, and the credit update PRs are excluded.
+request merged into `main`. When `main` updates, the workflow refreshes the full
+merge history and opens or updates a single documentation PR for review.
+Maintainer accounts listed in the generator, bots, and the credit update PRs are
+excluded.
 
 The update PR uses a GitHub App identity so the code owner can review it.
 
