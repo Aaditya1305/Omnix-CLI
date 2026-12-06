@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from omnix_cli import __version__
 from omnix_cli.core.state_manager import StateManager
 from omnix_cli.integrations import omnix_sessions
 from omnix_cli.integrations.omnix_auth import OmnixAuthError
@@ -167,7 +168,7 @@ def test_worker_runs_typed_build_once_and_keeps_replay_cursor_private(
     assert omnix_sessions.work_once(state, api) == 1
     assert omnix_sessions.work_once(state, api) == 1
     assert api.poll_payload == {
-        "client_version": "0.1.0",
+        "client_version": __version__,
         "protocol_version": 1,
         "capabilities": [
             {"name": name, "version": 1} for name in ("build", "plan", "qa", "repair")
