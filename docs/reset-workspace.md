@@ -19,13 +19,12 @@ With Omnix installed, run these commands in a POSIX shell. They create a
 disposable workspace and keep the backup alongside it.
 
 ```sh
-demo=$(mktemp -d)
-mkdir "$demo/workspace"
-cd "$demo/workspace"
-omnix init --project-name Original
-tar -cf "$demo/state.tar" -C .project project.blueprint.json project.memory.json models.json tasks.json
-
-omnix init --force --project-name Reset
+demo=$(mktemp -d) &&
+mkdir "$demo/workspace" &&
+cd "$demo/workspace" &&
+omnix init --project-name Original &&
+tar -cf "$demo/state.tar" -C .project project.blueprint.json project.memory.json models.json tasks.json &&
+omnix init --force --project-name Reset &&
 tar -xf "$demo/state.tar" -C .project
 ```
 
