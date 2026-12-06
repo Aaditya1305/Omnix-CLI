@@ -156,7 +156,8 @@ The CLI has one command, `omnix`. For contributions, choose the area that owns t
 
 Read the [architecture notes](docs/architecture.md) and
 [contribution guide](CONTRIBUTING.md). Contributor pull requests to `main`
-require maintainer approval. Report problems in
+require maintainer approval. Thank you to the [contributors](CONTRIBUTORS.md)
+who have helped improve Omnix CLI. Report problems in
 [GitHub Issues](https://github.com/bibek200620/Omnix-CLI/issues) or follow the
 [security policy](SECURITY.md) for private reports. The project uses the
 [MIT license](LICENSE).

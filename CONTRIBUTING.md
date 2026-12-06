@@ -42,6 +42,19 @@ GitHub automatically requests a review from the maintainer when the PR is ready
 for review. Contributor PRs require one approving review before merge. Address
 review feedback and check the results of any GitHub Actions runs on your PR.
 
+## Contributor credits
+
+[Contributor credits](CONTRIBUTORS.md) count one PR per author for each pull
+request merged into `main`. The workflow refreshes the full history and opens or
+updates a single documentation PR for review. Maintainer accounts listed in the
+generator, bots, and the credit update PRs are excluded.
+
+To enable the update PR, set the Actions repository secret
+`CONTRIBUTORS_PR_TOKEN` to a fine-grained personal access token restricted to
+`Omnix-CLI`, with **Contents** and **Pull requests** set to **Read and write**.
+Once the workflow is on `main`, maintainers can also run **Update contributor
+credits** manually from the Actions tab.
+
 ## Maintainer release checklist
 
 1. Confirm the package version in `cli/engine/pyproject.toml` and the native version in
