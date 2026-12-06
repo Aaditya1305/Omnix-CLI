@@ -31,7 +31,7 @@ def artifacts_command(
 
     try:
         state_manager = StateManager(workspace)
-        artifacts = state_manager.list_artifacts()
+        artifacts = state_manager.list_artifacts(strict=output_json)
     except OmnixError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from exc

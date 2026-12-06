@@ -9,7 +9,6 @@ import pytest
 from typer.testing import CliRunner
 
 from omnix_cli.cli.main import app
-from omnix_cli.core.exceptions import ProjectStateValidationError
 from omnix_cli.core.state_manager import StateManager
 from omnix_cli.schemas.artifacts import Artifact, ArtifactType
 
@@ -96,20 +95,30 @@ def test_artifacts_json_empty_workspace_prints_empty_array(tmp_path: Path) -> No
     assert json.loads(result.stdout) == []
 
 
-def test_artifacts_json_error_goes_to_stderr(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("bad_content", ["{not valid json", '{"id": "broken"}'])
+def test_artifacts_json_fails_on_a_malformed_artifact_file(
+    tmp_path: Path, bad_content: str
 ) -> None:
-    _initialized_project(tmp_path)
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(_artifact("art_001"))
+    (state_manager.artifacts_dir / "broken.json").write_text(bad_content, encoding="utf-8")
 
-    def broken_list(self: StateManager) -> list[Artifact]:
-        raise ProjectStateValidationError("Could not read artifacts.")
-
-    monkeypatch.setattr(StateManager, "list_artifacts", broken_list)
     result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
 
     assert result.exit_code == 1
     assert result.stdout == ""
-    assert "Could not read artifacts." in result.stderr
+    assert "broken.json" in result.stderr
+
+
+def test_artifacts_table_still_skips_a_malformed_artifact_file(tmp_path: Path) -> None:
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(_artifact("art_001"))
+    (state_manager.artifacts_dir / "broken.json").write_text("{not valid json", encoding="utf-8")
+
+    result = runner.invoke(app, ["artifacts", "-w", str(tmp_path)])
+
+    assert result.exit_code == 0
+    assert "art_001" in result.stdout
 
 
 def test_artifact_view(tmp_path: Path) -> None:
@@ -146,3 +155,14 @@ def _initialized_project(tmp_path: Path) -> StateManager:
     state_manager = StateManager(tmp_path)
     state_manager.init_project(project_name="Test")
     return state_manager
+
+
+def _artifact(artifact_id: str) -> Artifact:
+    return Artifact(
+        id=artifact_id,
+        task_id="task_001",
+        agent="frontend",
+        title="Test Artifact",
+        artifact_type=ArtifactType.FRONTEND_COMPONENT,
+        content="some content",
+    )
