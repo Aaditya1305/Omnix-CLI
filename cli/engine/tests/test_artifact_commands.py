@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from omnix_cli.cli.main import app
+from omnix_cli.core.exceptions import ProjectStateValidationError
 from omnix_cli.core.state_manager import StateManager
 from omnix_cli.schemas.artifacts import Artifact, ArtifactType
 
@@ -37,6 +40,76 @@ def test_artifacts_list_with_content(tmp_path: Path) -> None:
     assert "art_001" in result.stdout
     assert "Test Artifact" in result.stdout
     assert "frontend" in result.stdout
+
+
+def test_artifacts_json_lists_every_artifact(tmp_path: Path) -> None:
+    state_manager = _initialized_project(tmp_path)
+    state_manager.save_artifact(
+        Artifact(
+            id="art_001",
+            task_id="task_001",
+            agent="frontend",
+            title="Login page – café ☕",
+            artifact_type=ArtifactType.FRONTEND_PAGE,
+            content="some content",
+        )
+    )
+    state_manager.save_artifact(
+        Artifact(
+            id="art_002",
+            task_id="task_002",
+            agent="backend",
+            title="API design",
+            artifact_type=ArtifactType.API_DESIGN,
+            content="other content",
+        )
+    )
+
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert isinstance(payload, list)
+    by_id = {item["id"]: item for item in payload}
+    assert by_id == {
+        "art_001": {
+            "id": "art_001",
+            "title": "Login page – café ☕",
+            "task_id": "task_001",
+            "agent": "frontend",
+            "artifact_type": "frontend_page",
+        },
+        "art_002": {
+            "id": "art_002",
+            "title": "API design",
+            "task_id": "task_002",
+            "agent": "backend",
+            "artifact_type": "api_design",
+        },
+    }
+
+
+def test_artifacts_json_empty_workspace_prints_empty_array(tmp_path: Path) -> None:
+    _initialized_project(tmp_path)
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+    assert result.exit_code == 0
+    assert json.loads(result.stdout) == []
+
+
+def test_artifacts_json_error_goes_to_stderr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _initialized_project(tmp_path)
+
+    def broken_list(self: StateManager) -> list[Artifact]:
+        raise ProjectStateValidationError("Could not read artifacts.")
+
+    monkeypatch.setattr(StateManager, "list_artifacts", broken_list)
+    result = runner.invoke(app, ["artifacts", "--json", "-w", str(tmp_path)])
+
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "Could not read artifacts." in result.stderr
 
 
 def test_artifact_view(tmp_path: Path) -> None:

@@ -13,6 +13,10 @@ from omnix_cli.core.state_manager import StateManager
 
 
 def artifacts_command(
+    output_json: Annotated[
+        bool,
+        typer.Option("--json", help="Print the artifacts as a JSON array."),
+    ] = False,
     workspace: Annotated[
         Path,
         typer.Option(
@@ -31,6 +35,20 @@ def artifacts_command(
     except OmnixError as exc:
         typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from exc
+
+    if output_json:
+        payload = [
+            {
+                "id": art.id,
+                "title": art.title,
+                "task_id": art.task_id,
+                "agent": art.agent,
+                "artifact_type": art.artifact_type.value,
+            }
+            for art in artifacts
+        ]
+        typer.echo(json.dumps(payload, indent=2))
+        return
 
     if not artifacts:
         typer.echo("No artifacts found.")
