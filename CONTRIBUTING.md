@@ -42,6 +42,23 @@ GitHub automatically requests a review from the maintainer when the PR is ready
 for review. Contributor PRs require one approving review before merge. Address
 review feedback and check the results of any GitHub Actions runs on your PR.
 
+## Contributor credits
+
+[Contributor credits](CONTRIBUTORS.md) count one PR per author for each pull
+request merged into `main`. The workflow refreshes the full history and opens or
+updates a single documentation PR for review. Maintainer accounts listed in the
+generator, bots, and the credit update PRs are excluded.
+
+The update PR uses a GitHub App identity so the code owner can review it.
+
+1. Register a [private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+   with webhooks disabled and **Contents** and **Pull requests** set to **Read and write**.
+2. Install the app on `Omnix-CLI` only. In the repository's Actions settings,
+   store its client ID in the variable `CONTRIBUTORS_APP_CLIENT_ID` and its
+   generated private key in the secret `CONTRIBUTORS_APP_PRIVATE_KEY`.
+3. Once the workflow is on `main`, run **Update contributor credits** from the
+   Actions tab to verify the installation.
+
 ## Maintainer release checklist
 
 1. Confirm the package version in `cli/engine/pyproject.toml` and the native version in
