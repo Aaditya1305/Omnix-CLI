@@ -7,4 +7,6 @@ the pull requests they authored that merged into `main`.
 
 | Contributor | Merged PRs |
 | --- | ---: |
+| [@hub-mayank](https://github.com/hub-mayank) | 1 |
 | [@kr-subh](https://github.com/kr-subh) | 1 |
+| [@raushan23raj](https://github.com/raushan23raj) | 1 |
