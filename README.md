@@ -109,6 +109,8 @@ blueprints, task history, generated artifacts, and conversations. Master chat us
 that context to discuss and record project goals and decisions. To run the
 engineering pipeline, use explicit workflow commands.
 
+If `omnix goals` has no active goals to show, it suggests a chat command to record one.
+
 ```mermaid
 flowchart TD
     Goal[Build goal] --> Architecture[Generate architecture blueprint]
