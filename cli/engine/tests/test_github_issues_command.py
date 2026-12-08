@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -94,8 +95,10 @@ def test_issues_sync_rejects_invalid_repository_before_connecting(
 
     result = CliRunner().invoke(app, [*args, "--workspace", str(tmp_path)])
 
-    # Typer wraps the error box, so compare the text without the box and line breaks.
-    message = " ".join(result.output.replace("│", " ").split())
+    # Typer wraps the error box and adds ANSI colors on some CI runners, so compare
+    # the text without color codes, box characters, and line breaks.
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", result.output)
+    message = " ".join(plain.replace("│", " ").split())
     assert result.exit_code == 2
     assert "omnix issues sync OWNER/REPOSITORY" in message
     assert "omnix issues sync acme/app" in message
