@@ -92,7 +92,7 @@ with a model available to your account:
 ```sh
 omnix config --set "master=openai:<your-model-id>"
 omnix ping master
-omnix chat "Help me define the calculator's first milestone."
+omnix chat "Help me define the first milestone for this project."
 ```
 
 `ping` and `chat` contact the configured provider. Use `omnix models` to see
