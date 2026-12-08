@@ -81,6 +81,7 @@ def artifact_view_command(
         artifact = state_manager.load_artifact(artifact_id)
         if not artifact:
             typer.secho(f"Artifact '{artifact_id}' not found.", fg=typer.colors.RED, err=True)
+            typer.secho("Run `omnix artifacts` to list available IDs.", err=True)
             raise typer.Exit(1)
 
         typer.secho(f"Artifact: {artifact.title}", fg=typer.colors.CYAN, bold=True)
