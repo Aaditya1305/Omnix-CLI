@@ -55,27 +55,29 @@ For a Mac with Apple silicon, run this in a shell with `gh`, `curl`, and
 `shasum` installed:
 
 ```sh
-repo=bibek200620/Omnix-CLI
-tag=$(gh release view --repo "$repo" --json tagName --jq .tagName)
-release="https://github.com/$repo/releases/download/$tag"
-archive=omnix-macos-aarch64.tar.gz
-curl -fLO "$release/$archive"
-curl -fLO "$release/SHA256SUMS"
-awk -v archive="$archive" '$2 == archive { print }' SHA256SUMS > "$archive.checksum"
-test -s "$archive.checksum" && shasum -a 256 -c "$archive.checksum"
+repo=bibek200620/Omnix-CLI && \
+tag=$(gh release view --repo "$repo" --json tagName --jq .tagName) && \
+release="https://github.com/$repo/releases/download/$tag" && \
+archive=omnix-macos-aarch64.tar.gz && \
+curl -fLO "$release/$archive" && \
+curl -fLO "$release/SHA256SUMS" && \
+awk -v archive="$archive" '$2 == archive { print }' SHA256SUMS > "$archive.checksum" && \
+test -s "$archive.checksum" && \
+shasum -a 256 -c "$archive.checksum"
 ```
 
 For Linux x86_64, use `sha256sum` instead:
 
 ```sh
-repo=bibek200620/Omnix-CLI
-tag=$(gh release view --repo "$repo" --json tagName --jq .tagName)
-release="https://github.com/$repo/releases/download/$tag"
-archive=omnix-linux-x86_64.tar.gz
-curl -fLO "$release/$archive"
-curl -fLO "$release/SHA256SUMS"
-awk -v archive="$archive" '$2 == archive { print }' SHA256SUMS > "$archive.checksum"
-test -s "$archive.checksum" && sha256sum -c "$archive.checksum"
+repo=bibek200620/Omnix-CLI && \
+tag=$(gh release view --repo "$repo" --json tagName --jq .tagName) && \
+release="https://github.com/$repo/releases/download/$tag" && \
+archive=omnix-linux-x86_64.tar.gz && \
+curl -fLO "$release/$archive" && \
+curl -fLO "$release/SHA256SUMS" && \
+awk -v archive="$archive" '$2 == archive { print }' SHA256SUMS > "$archive.checksum" && \
+test -s "$archive.checksum" && \
+sha256sum -c "$archive.checksum"
 ```
 
 On success, the checksum utility prints `<archive>: OK` and exits with status
