@@ -47,16 +47,18 @@ Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and stable
 
 ## Start a workspace
 
-Try Omnix in a disposable folder first. This runs right after installation with
-no provider credentials, and everything stays in the folder you create:
+Try Omnix in a new temporary folder first. This runs right after installation
+with no provider credentials, and everything stays in the folder `mktemp -d`
+creates. The commands are chained with `&&`, so nothing runs outside that
+folder if a step fails:
 
 ```sh
-mkdir omnix-demo
-cd omnix-demo
-omnix init --project-name CafeDemo --description "Try Omnix locally"
-omnix blueprint
-omnix models
-omnix
+demo="$(mktemp -d)" \
+  && cd "$demo" \
+  && omnix init --project-name CafeDemo --description "Try Omnix locally" \
+  && omnix blueprint \
+  && omnix models \
+  && omnix
 ```
 
 `omnix blueprint` shows the sample project name and description, so you can
