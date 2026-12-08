@@ -47,13 +47,24 @@ Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and stable
 
 ## Start a workspace
 
+Try Omnix in a new temporary folder first. This runs right after installation
+with no provider credentials, and everything stays in the folder `mktemp -d`
+creates. The commands are chained with `&&`, so nothing runs outside that
+folder if a step fails:
+
 ```sh
-mkdir calculator
-cd calculator
-omnix init --project-name Calculator --description "A small calculator"
-omnix models
-omnix
+demo="$(mktemp -d)" \
+  && cd "$demo" \
+  && omnix init --project-name CafeDemo --description "Try Omnix locally" \
+  && omnix blueprint \
+  && omnix models \
+  && omnix
 ```
+
+`omnix blueprint` shows the sample project name and description, so you can
+confirm local state works before setting anything up. `omnix models` lists the
+model roles with `provider: <unset>`: model-backed commands stay off until you
+configure a provider, which is expected at this point.
 
 Before reinitializing an existing workspace, see [what `omnix init --force` resets and how to back up and restore it](docs/reset-workspace.md).
 
@@ -73,19 +84,22 @@ workspace. [Capture instructions](docs/assets/README.md).
 
 </details>
 
-Model-backed commands require provider credentials and a model for each role they
-use. For example, set `OPENAI_API_KEY` in your environment or local `.env`, then
-configure Master with a model available to your account:
+### Set up a provider
+
+The rest of this walkthrough makes provider requests. Model-backed commands
+require provider credentials and a model for each role they use. For example,
+set `OPENAI_API_KEY` in your environment or local `.env`, then configure Master
+with a model available to your account:
 
 ```sh
 omnix config --set "master=openai:<your-model-id>"
 omnix ping master
-omnix chat "Help me define the calculator's first milestone."
+omnix chat "Help me define the first milestone for this project."
 ```
 
-`ping` and `chat` make provider requests. Use `omnix models` to see role
-assignments and `omnix config --help` for configuration options. Linking an Omnix
-account is a separate setup step for workspace features.
+`ping` and `chat` contact the configured provider. Use `omnix models` to see
+role assignments and `omnix config --help` for configuration options. Linking an
+Omnix account is a separate setup step for workspace features.
 
 ## How Omnix handles work
 
