@@ -149,6 +149,7 @@ def test_artifact_view_not_found(tmp_path: Path) -> None:
     result = runner.invoke(app, ["artifact", "missing", "-w", str(tmp_path)])
     assert result.exit_code == 1
     assert "Artifact 'missing' not found." in result.stderr
+    assert "Run `omnix artifacts` to list available IDs." in result.stderr
 
 
 def _initialized_project(tmp_path: Path) -> StateManager:
