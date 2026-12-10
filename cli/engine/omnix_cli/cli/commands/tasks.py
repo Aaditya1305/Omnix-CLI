@@ -79,16 +79,24 @@ def _list_tasks(
         raise typer.Exit(1) from exc
     local_tasks = local.read()["tasks"]
     remote: list[dict[str, Any]] = []
+    web_tasks_status = "skipped"
     client: OmnixApi | None = None
     try:
         client = _api(workspace)
         status = client.request("GET", "/status")
         if status.get("linked"):
             remote = client.request("GET", "/tasks")
-        else:
-            if not output_json:
-                typer.echo("Web tasks: link this project with `omnix link`.")
+            web_tasks_status = "fetched"
+        elif not output_json:
+            typer.echo("Web tasks: link this project with `omnix link`.")
     except (OmnixAuthError, OmnixError) as exc:
+        signed_out = (
+            isinstance(exc, OmnixAuthError)
+            and exc.status_code is None
+            and str(exc).startswith("Not logged in")
+        )
+        if not signed_out:
+            web_tasks_status = "failed"
         if output_json:
             pass
         elif isinstance(exc, OmnixAuthError) and exc.status_code == 404:
@@ -109,6 +117,7 @@ def _list_tasks(
         payload = plan.model_dump(mode="json")
         payload["local_tasks"] = local_tasks
         payload["web_tasks"] = remote
+        payload["web_tasks_status"] = web_tasks_status
         typer.echo(json.dumps(payload, indent=2))
         return
     typer.echo("Project Task Plan")
